@@ -9,6 +9,20 @@ the III.
 > **Designed for Muse — especially for use on the Muse Charm — by
 > [@thinkscientist](https://github.com/thinkscientist) and Scarlet, his Muse.**
 
+## What it looks like
+
+### On a desktop
+
+![Pocket Watch on desktop](screenshots/watch-desktop.png)
+
+### On the Muse Charm (480×480)
+
+![Pocket Watch on the Muse Charm](screenshots/watch-charm.png)
+
+Double-tap to cycle the finish — Ivory, Midnight, Scarlet:
+
+![Pocket Watch in the Midnight finish on the Charm](screenshots/watch-charm-midnight.png)
+
 ## Meet Scarlet
 
 This pocket watch was built with Scarlet, a friendly and playful Muse agent.
@@ -42,6 +56,10 @@ Then open <http://localhost:8000> in a browser.
 
 Charm apps run as **Spaces** in the Muse app: open the Pocket Watch
 Space in chat history and tap **Open Space** to open it on the Charm.
+
+Retake the screenshots with `python3 screenshots/shoot.py` (needs
+Playwright); the script serves this folder itself and shoots the
+desktop, Charm and Midnight views.
 
 ## License
 
