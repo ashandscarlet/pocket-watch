@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      const target = params.get("hatch_target");
+      if (target === "tv" || target === "charm") root.dataset.hatchTarget = target;
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark only" />
+    <link rel="icon" href="data:," />
+    <title>Pocket Watch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IM+Fell+English&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: dark only;
+        /* Ivory enamel finish (default) */
+        --dial-c: #fffaf0;
+        --dial-m: #f6ecd4;
+        --dial-e: #e3d3ae;
+        --ink: #2b2115;
+        --ink-soft: rgba(43, 33, 21, .62);
+        --hand: #1e3a68;
+        --hand-edge: #12264a;
+        --accent: #8a6a2f;
+        --case-1: #f3d98b;
+        --case-2: #c99b3f;
+        --case-3: #7d5a1e;
+        --case-4: #e8c877;
+        --chrome: #cbb27a;
+      }
+      body[data-finish="midnight"] {
+        --dial-c: #24365e;
+        --dial-m: #16233f;
+        --dial-e: #0b1327;
+        --ink: #ecdfc2;
+        --ink-soft: rgba(236, 223, 194, .6);
+        --hand: #e8c877;
+        --hand-edge: #9a742f;
+        --accent: #c9a959;
+      }
+      body[data-finish="scarlet"] {
+        --dial-c: #7d1a2c;
+        --dial-m: #5c1020;
+        --dial-e: #380a15;
+        --ink: #f4e3c4;
+        --ink-soft: rgba(244, 227, 196, .62);
+        --hand: #eecf8a;
+        --hand-edge: #9a742f;
+        --accent: #d8b26a;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+      #stage {
+        position: fixed;
+        left: 50%; top: 50%;
+        width: 480px; height: 480px;
+        transform: translate(-50%, -50%);
+        clip-path: inset(0 round 144px);
+        background: #000;
+        cursor: pointer;
+      }
+      svg { display: block; width: 480px; height: 480px; }
+      /* SVG paint driven by finish variables */
+      .stop-dial-c { stop-color: var(--dial-c); transition: stop-color .6s; }
+      .stop-dial-m { stop-color: var(--dial-m); transition: stop-color .6s; }
+      .stop-dial-e { stop-color: var(--dial-e); transition: stop-color .6s; }
+      .stop-case-1 { stop-color: var(--case-1); }
+      .stop-case-2 { stop-color: var(--case-2); }
+      .stop-case-3 { stop-color: var(--case-3); }
+      .stop-case-4 { stop-color: var(--case-4); }
+      .ink { fill: var(--ink); transition: fill .6s; }
+      .ink-soft { fill: var(--ink-soft); transition: fill .6s; }
+      .ink-stroke { stroke: var(--ink); transition: stroke .6s; }
+      .accent-stroke { stroke: var(--accent); transition: stroke .6s; }
+      .hand-fill { fill: var(--hand); transition: fill .6s; }
+      .hand-stroke { stroke: var(--hand); transition: stroke .6s; }
+      .hand-edge { stroke: var(--hand-edge); transition: stroke .6s; }
+      .window-fill { fill: var(--dial-e); transition: fill .6s; }
+      .numeral {
+        font-family: "IM Fell English", "Cormorant Garamond", Georgia, serif;
+        font-size: 33px;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .brand {
+        font-size: 21px; font-weight: 700; letter-spacing: 6px;
+        text-anchor: middle;
+      }
+      .jewels {
+        font-size: 14px; font-weight: 600; letter-spacing: 3.5px;
+        text-anchor: middle;
+      }
+      .sub-num {
+        font-size: 16px; font-weight: 600;
+        text-anchor: middle; dominant-baseline: central;
+        font-variant-numeric: tabular-nums;
+      }
+      .date-day {
+        font-size: 19px; font-weight: 700; letter-spacing: 1.5px;
+        text-anchor: middle; dominant-baseline: central;
+      }
+      .date-num {
+        font-size: 22px; font-weight: 700;
+        text-anchor: middle; dominant-baseline: central;
+        font-variant-numeric: tabular-nums;
+      }
+      .version-text {
+        font-size: 13px; font-weight: 600; letter-spacing: 2px;
+        text-anchor: middle;
+      }
+      .toast-text {
+        font-size: 15px; font-weight: 700; letter-spacing: 2.5px;
+        text-anchor: middle;
+        fill: var(--chrome);
+        paint-order: stroke; stroke: rgba(0,0,0,.85); stroke-width: 5px; stroke-linejoin: round;
+      }
+      #toast { transition: opacity .45s; }
+    </style>
+  </head>
+  <body data-finish="ivory">
+    <div id="stage" role="img" aria-label="Classical pocket watch">
+      <svg viewBox="0 0 480 480" aria-hidden="true">
+        <defs>
+          <radialGradient id="caseGrad" cx="38%" cy="30%" r="80%">
+            <stop offset="0%" class="stop-case-1" />
+            <stop offset="42%" class="stop-case-4" />
+            <stop offset="74%" class="stop-case-2" />
+            <stop offset="100%" class="stop-case-3" />
+          </radialGradient>
+          <linearGradient id="goldLinear" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" class="stop-case-3" />
+            <stop offset="35%" class="stop-case-1" />
+            <stop offset="62%" class="stop-case-2" />
+            <stop offset="100%" class="stop-case-3" />
+          </linearGradient>
+          <radialGradient id="dialGrad" cx="50%" cy="42%" r="72%">
+            <stop offset="0%" class="stop-dial-c" />
+            <stop offset="68%" class="stop-dial-m" />
+            <stop offset="100%" class="stop-dial-e" />
+          </radialGradient>
+          <radialGradient id="subGrad" cx="50%" cy="40%" r="75%">
+            <stop offset="0%" class="stop-dial-m" />
+            <stop offset="100%" class="stop-dial-e" />
+          </radialGradient>
+          <linearGradient id="sheenGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity=".55" />
+            <stop offset="55%" stop-color="#ffffff" stop-opacity=".08" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+          </linearGradient>
+          <clipPath id="dialClip"><circle cx="240" cy="240" r="220" /></clipPath>
+          <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+        </defs>
+
+        <!-- case, edge to edge -->
+        <circle cx="240" cy="240" r="238" fill="url(#caseGrad)" />
+        <!-- reeded coin edge -->
+        <circle cx="240" cy="240" r="234.5" fill="none" stroke="rgba(84,58,16,.5)" stroke-width="7" stroke-dasharray="3.4 4.4" />
+        <circle cx="240" cy="240" r="230" fill="none" stroke="rgba(255,240,190,.65)" stroke-width="1.6" />
+        <!-- polished bevel -->
+        <circle cx="240" cy="240" r="226" fill="none" stroke="url(#goldLinear)" stroke-width="8" />
+        <path d="M55 110 A226 226 0 0 1 163 28" fill="none" stroke="rgba(255,250,225,.8)" stroke-width="4" stroke-linecap="round" filter="url(#soft)" />
+
+        <!-- enamel dial -->
+        <circle cx="240" cy="240" r="221" fill="url(#dialGrad)" />
+        <g clip-path="url(#dialClip)">
+          <g id="guilloche"></g>
+          <g id="sunburst"></g>
+        </g>
+        <circle cx="240" cy="240" r="220" fill="none" class="accent-stroke" stroke-width="1.4" opacity=".75" />
+        <circle cx="240" cy="240" r="199" fill="none" class="accent-stroke" stroke-width="1" opacity=".55" />
+
+        <!-- minute track + numerals (built by script) -->
+        <g id="ticks"></g>
+        <g id="numerals"></g>
+
+        <text class="brand ink" x="243" y="172">SCARLET</text>
+        <text class="jewels ink-soft" x="241.75" y="290">SEVENTEEN JEWELS</text>
+
+        <!-- day-date complication at 3 o'clock, in place of the III -->
+        <g>
+          <rect x="352" y="222" width="88" height="36" rx="4" class="window-fill accent-stroke" stroke-width="1.6" />
+          <rect x="355" y="225" width="82" height="30" rx="2.5" fill="none" class="accent-stroke" stroke-width=".8" opacity=".5" />
+          <line x1="400" y1="225" x2="400" y2="255" class="accent-stroke" stroke-width="1" opacity=".65" />
+          <text id="dateDay" class="date-day ink" x="377" y="241"></text>
+          <text id="dateNum" class="date-num ink" x="420" y="241"></text>
+        </g>
+
+        <!-- small-seconds sub-dial -->
+        <circle cx="240" cy="358" r="52" fill="url(#subGrad)" class="accent-stroke" stroke-width="1.4" />
+        <circle cx="240" cy="358" r="46" fill="none" class="accent-stroke" stroke-width=".8" opacity=".6" />
+        <g id="subTicks"></g>
+        <g id="subNums"></g>
+        <g id="secondHand">
+          <line x1="240" y1="374" x2="240" y2="318" class="hand-stroke" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="240" cy="372" r="6" fill="none" class="hand-stroke" stroke-width="2.4" />
+        </g>
+        <circle cx="240" cy="358" r="4.5" fill="url(#caseGrad)" stroke="rgba(90,62,18,.8)" stroke-width=".8" />
+
+        <text class="version-text ink-soft" x="241" y="432">v2</text>
+
+        <!-- Breguet pomme hands -->
+        <g id="hourHand">
+          <path class="hand-fill hand-edge" stroke-width="1"
+            d="M240 267 L235.5 240 L237.8 176 L240 128 L242.2 176 L244.5 240 Z" />
+          <circle cx="240" cy="162" r="14.5" fill="none" class="hand-stroke" stroke-width="7" />
+        </g>
+        <g id="minuteHand">
+          <path class="hand-fill hand-edge" stroke-width="1"
+            d="M240 272 L236.2 240 L238.4 140 L240 88 L241.6 140 L243.8 240 Z" />
+          <circle cx="240" cy="122" r="12.5" fill="none" class="hand-stroke" stroke-width="6.5" />
+        </g>
+        <circle cx="240" cy="240" r="9" fill="url(#caseGrad)" stroke="rgba(90,62,18,.85)" stroke-width="1.2" />
+        <circle cx="240" cy="240" r="3" class="hand-fill" />
+
+        <!-- glass sheen -->
+        <g clip-path="url(#dialClip)">
+          <ellipse id="sheen" cx="185" cy="150" rx="195" ry="92" fill="url(#sheenGrad)" opacity=".34" transform="rotate(-32 185 150)" />
+        </g>
+
+        <!-- transient feedback, only while shown -->
+        <text id="toast" class="toast-text" x="240" y="454" opacity="0"></text>
+      </svg>
+    </div>
+
+    <script>
+      (function () {
+        var stage = document.getElementById('stage');
+        var CX = 240, CY = 240, SUB_Y = 358;
+        var SVGNS = 'http://www.w3.org/2000/svg';
+
+        function el(name, attrs, parent) {
+          var n = document.createElementNS(SVGNS, name);
+          for (var k in attrs) n.setAttribute(k, attrs[k]);
+          if (parent) parent.appendChild(n);
+          return n;
+        }
+        function polar(cx, cy, r, deg) {
+          var a = (deg - 90) * Math.PI / 180;
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        }
+
+        /* ---- fit the 480 stage to the screen ---- */
+        function fit() {
+          var s = Math.min(window.innerWidth, window.innerHeight) / 480;
+          if (document.documentElement.dataset.hatchTarget !== 'charm') s = Math.min(s, 1.5);
+          stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+        }
+        window.addEventListener('resize', fit);
+        fit();
+
+        /* ---- guilloche: concentric engine-turned rings + sunburst ---- */
+        var guilloche = document.getElementById('guilloche');
+        for (var r = 16; r <= 216; r += 6) {
+          el('circle', { cx: CX, cy: CY, r: r, fill: 'none', 'class': 'ink-stroke', 'stroke-width': .7, opacity: .055 }, guilloche);
+        }
+        var sunburst = document.getElementById('sunburst');
+        for (var s2 = 0; s2 < 120; s2++) {
+          var p = polar(CX, CY, 218, s2 * 3);
+          el('line', { x1: CX, y1: CY, x2: p[0].toFixed(1), y2: p[1].toFixed(1), 'class': 'ink-stroke', 'stroke-width': 1, opacity: .028 }, sunburst);
+        }
+
+        /* ---- minute track ---- */
+        var ticks = document.getElementById('ticks');
+        for (var m = 0; m < 60; m++) {
+          var major = m % 5 === 0;
+          var a = polar(CX, CY, major ? 201 : 207, m * 6);
+          var b = polar(CX, CY, 214, m * 6);
+          el('line', {
+            x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1),
+            'class': 'ink-stroke', 'stroke-width': major ? 3 : 1.2, opacity: major ? .9 : .55
+          }, ticks);
+        }
+
+        /* ---- Roman numerals (IIII, as tradition demands; III yields to the
+               day-date window, VI to the sub-dial) ---- */
+        var ROMAN = ['XII', 'I', 'II', '', 'IIII', 'V', '', 'VII', 'VIII', 'IX', 'X', 'XI'];
+        var numerals = document.getElementById('numerals');
+        ROMAN.forEach(function (label, idx) {
+          if (!label) return;
+          var pos = polar(CX, CY, 162, idx * 30);
+          var t = el('text', { x: pos[0].toFixed(1), y: (pos[1] + 1).toFixed(1), 'class': 'numeral ink' }, numerals);
+          t.textContent = label;
+        });
+
+        /* ---- sub-dial track + numerals ---- */
+        var subTicks = document.getElementById('subTicks');
+        for (var q = 0; q < 60; q++) {
+          var majorQ = q % 5 === 0;
+          var qa = polar(CX, SUB_Y, majorQ ? 38.5 : 41.5, q * 6);
+          var qb = polar(CX, SUB_Y, 45, q * 6);
+          el('line', {
+            x1: qa[0].toFixed(1), y1: qa[1].toFixed(1), x2: qb[0].toFixed(1), y2: qb[1].toFixed(1),
+            'class': 'ink-stroke', 'stroke-width': majorQ ? 2 : .9, opacity: majorQ ? .85 : .5
+          }, subTicks);
+        }
+        var subNums = document.getElementById('subNums');
+        [60, 10, 20, 30, 40, 50].forEach(function (v, idx) {
+          var pos = polar(CX, SUB_Y, 29.5, idx * 60);
+          var t = el('text', { x: pos[0].toFixed(1), y: pos[1].toFixed(1), 'class': 'sub-num ink-soft' }, subNums);
+          t.textContent = v;
+        });
+
+        /* ---- day-date complication ---- */
+        var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+        var dateDay = document.getElementById('dateDay');
+        var dateNum = document.getElementById('dateNum');
+        var lastDay = -1;
+        function updateDate(now) {
+          if (now.getDate() === lastDay) return;
+          lastDay = now.getDate();
+          dateDay.textContent = DAYS[now.getDay()];
+          dateNum.textContent = now.getDate();
+        }
+
+        /* ---- movement: 18,000 vph — the seconds hand beats five times a second ---- */
+        var hourHand = document.getElementById('hourHand');
+        var minuteHand = document.getElementById('minuteHand');
+        var secondHand = document.getElementById('secondHand');
+        var lastMinute = -1, lastSecond = -1;
+
+        function frame() {
+          var now = new Date();
+          var ms = now.getMilliseconds();
+          var sec = now.getSeconds() + ms / 1000;
+          var min = now.getMinutes() + sec / 60;
+          var hr = (now.getHours() % 12) + min / 60;
+
+          // quantise seconds to 1/5s beats, with a whisper of recoil as each beat lands
+          var beat = Math.floor(sec * 5) / 5;
+          var into = (sec - beat) * 5;               // 0..1 within the beat
+          var recoil = Math.sin(Math.min(into * 3, 1) * Math.PI) * 0.012;
+          var secShown = beat + recoil;
+
+          hourHand.setAttribute('transform', 'rotate(' + (hr * 30).toFixed(3) + ' ' + CX + ' ' + CY + ')');
+          minuteHand.setAttribute('transform', 'rotate(' + (min * 6).toFixed(3) + ' ' + CX + ' ' + CY + ')');
+          secondHand.setAttribute('transform', 'rotate(' + (secShown * 6).toFixed(3) + ' ' + CX + ' ' + SUB_Y + ')');
+
+          updateDate(now);
+          if (now.getMinutes() !== lastMinute) {
+            lastMinute = now.getMinutes();
+            var label = 'Pocket watch showing ' + now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
+              ', ' + DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()];
+            stage.setAttribute('aria-label', label);
+          }
+          if (now.getSeconds() !== lastSecond) {
+            lastSecond = now.getSeconds();
+            if (tickOn) tick(now.getSeconds() % 2 === 0);
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+
+        /* ---- tick sound (only after a tap; Web Audio ignores device volume) ---- */
+        var tickOn = false, audioCtx = null, master = null;
+        function ensureAudio() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            audioCtx = new AC();
+            master = audioCtx.createGain();
+            master.gain.value = 0.45;
+            master.connect(audioCtx.destination);
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return true;
+        }
+        function tick(high) {
+          if (!audioCtx || !master) return;
+          var t = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.value = high ? 2350 : 1850;
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+          osc.connect(g); g.connect(master);
+          osc.start(t); osc.stop(t + 0.04);
+        }
+
+        /* ---- toast ---- */
+        var toast = document.getElementById('toast');
+        var toastTimer = null;
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.setAttribute('opacity', '1');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.setAttribute('opacity', '0');
+          }, 1800);
+        }
+
+        /* ---- finishes ---- */
+        var FINISHES = [
+          { id: 'ivory', name: 'IVORY ENAMEL' },
+          { id: 'midnight', name: 'MIDNIGHT' },
+          { id: 'scarlet', name: 'SCARLET' }
+        ];
+        var finishIdx = 0;
+        function cycleFinish() {
+          finishIdx = (finishIdx + 1) % FINISHES.length;
+          document.body.dataset.finish = FINISHES[finishIdx].id;
+          showToast(FINISHES[finishIdx].name);
+        }
+
+        /* ---- gestures: tap = tick, double-tap = finish, hold = digital time ---- */
+        var lastTap = 0, tapTimer = null, holdTimer = null, held = false;
+        function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+        stage.addEventListener('pointerdown', function () {
+          held = false;
+          holdTimer = setTimeout(function () {
+            held = true;
+            var now = new Date();
+            showToast(now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toUpperCase() +
+              ' · ' + DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()]);
+            buzz(18);
+          }, 650);
+        });
+        stage.addEventListener('pointerup', function () {
+          clearTimeout(holdTimer);
+          if (held) return;
+          var nowMs = Date.now();
+          if (nowMs - lastTap < 320) {
+            clearTimeout(tapTimer);
+            lastTap = 0;
+            cycleFinish();
+            buzz([14, 40, 14]);
+          } else {
+            lastTap = nowMs;
+            tapTimer = setTimeout(function () {
+              if (ensureAudio()) {
+                tickOn = !tickOn;
+                showToast(tickOn ? 'TICK ON' : 'TICK OFF');
+                if (tickOn) tick(true);
+              } else {
+                showToast('NO AUDIO HERE');
+              }
+              buzz(10);
+            }, 330);
+          }
+        });
+        stage.addEventListener('pointercancel', function () { clearTimeout(holdTimer); });
+        stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+        /* ---- glass sheen follows the pointer a little ---- */
+        var sheen = document.getElementById('sheen');
+        stage.addEventListener('pointermove', function (e) {
+          var rect = stage.getBoundingClientRect();
+          var dx = ((e.clientX - rect.left) / rect.width - .5) * 26;
+          var dy = ((e.clientY - rect.top) / rect.height - .5) * 18;
+          sheen.setAttribute('transform', 'rotate(-32 185 150) translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ')');
+        });
+      })();
+    </script>
+  </body>
+</html>
